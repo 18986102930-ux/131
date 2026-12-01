@@ -15,13 +15,6 @@ object MathEngine {
     private const val ONE_PERCENT_LIMIT = 0.01 + 1e-9
     private const val TINY_ABS_LIMIT = 0.005 + 1e-9
 
-    /**
-     * 按规则生成题目：
-     * - 加法：a, b ∈ [0, 100]
-     * - 减法：a, b ∈ [0, 100]，允许结果为负数
-     * - 乘法：a, b ∈ [1, 100]，排除结果为 0 的乘法
-     * - 除法：a, b ∈ [1, 100]，排除除数为 0 与结果为 0 的除法
-     */
     fun generateQuestion(
         enabledOperators: Set<Operator>,
         random: Random = Random.Default
@@ -64,11 +57,6 @@ object MathEngine {
         }
     }
 
-    /**
-     * 判分规则：
-     * - 答案为整数时：必须精准输入，有任何误差都算错
-     * - 答案为小数（非整除除法）时：以原始高精度结果为准，相对误差 <= 1% 算对
-     */
     fun evaluateAnswer(question: Question, userAnswer: Double): EvaluationResult {
         val correct = question.correctAnswer
         val absErr = abs(userAnswer - correct)
@@ -135,44 +123,9 @@ object MathEngine {
         }
     }
 
-    /**
-     * 统计与弱项分析：识别思考时间最久与最容易出错的题型及细分薄弱点
-     */
     fun analyze(records: List<AttemptRecord>): TrainingAnalysis {
         if (records.isEmpty()) {
-            // 细分维度诊断：1 位数与 3 位数乘除
-        val oneByThree = records.filter { it.question.isOneByThree }
-        if (oneByThree.size >= 2) {
-            val acc13 = oneByThree.count { it.isCorrect } * 100.0 / oneByThree.size
-            val avg13 = oneByThree.map { it.elapsedMs }.average() / 1000.0
-            insights.add(
-                String.format(
-                    Locale.CHINA,
-                    "1位与3位乘除：共 %d 题，正确率 %.1f%%，平均耗时 %.2f 秒。",
-                    oneByThree.size,
-                    acc13,
-                    avg13
-                )
-            )
-        }
-
-        // 细分维度诊断：2 位数与 3 位数乘除
-        val twoByThree = records.filter { it.question.isTwoByThree }
-        if (twoByThree.size >= 2) {
-            val acc23 = twoByThree.count { it.isCorrect } * 100.0 / twoByThree.size
-            val avg23 = twoByThree.map { it.elapsedMs }.average() / 1000.0
-            insights.add(
-                String.format(
-                    Locale.CHINA,
-                    "2位与3位乘除：共 %d 题，正确率 %.1f%%，平均耗时 %.2f 秒。",
-                    twoByThree.size,
-                    acc23,
-                    avg23
-                )
-            )
-        }
-
-        return TrainingAnalysis(
+            return TrainingAnalysis(
                 totalCount = 0,
                 correctCount = 0,
                 overallAccuracyPercent = 0.0,
@@ -261,7 +214,6 @@ object MathEngine {
             insights.add("目前保持全对记录！可以尝试加快答题节奏或开启全部四则运算挑战。")
         }
 
-        // 细分维度诊断：负数减法
         val negSubs = records.filter { it.question.isNegativeSubtraction }
         val posSubs = records.filter { it.question.op == Operator.SUB && !it.question.isNegativeSubtraction }
         if (negSubs.size >= 2) {
@@ -280,7 +232,6 @@ object MathEngine {
             }
         }
 
-        // 细分维度诊断：非整除除法估算
         val nonIntDivs = records.filter { it.question.isNonIntegerDivision }
         if (nonIntDivs.size >= 2) {
             val avgErr = nonIntDivs.mapNotNull { it.relativeErrorPercent }.average()
@@ -292,6 +243,36 @@ object MathEngine {
                     nonIntDivs.size,
                     divAcc,
                     avgErr
+                )
+            )
+        }
+
+        val oneByThree = records.filter { it.question.isOneByThree }
+        if (oneByThree.size >= 2) {
+            val acc13 = oneByThree.count { it.isCorrect } * 100.0 / oneByThree.size
+            val avg13 = oneByThree.map { it.elapsedMs }.average() / 1000.0
+            insights.add(
+                String.format(
+                    Locale.CHINA,
+                    "1位与3位乘除：共 %d 题，正确率 %.1f%%，平均耗时 %.2f 秒。",
+                    oneByThree.size,
+                    acc13,
+                    avg13
+                )
+            )
+        }
+
+        val twoByThree = records.filter { it.question.isTwoByThree }
+        if (twoByThree.size >= 2) {
+            val acc23 = twoByThree.count { it.isCorrect } * 100.0 / twoByThree.size
+            val avg23 = twoByThree.map { it.elapsedMs }.average() / 1000.0
+            insights.add(
+                String.format(
+                    Locale.CHINA,
+                    "2位与3位乘除：共 %d 题，正确率 %.1f%%，平均耗时 %.2f 秒。",
+                    twoByThree.size,
+                    acc23,
+                    avg23
                 )
             )
         }
